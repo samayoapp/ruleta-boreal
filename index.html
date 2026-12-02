@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Life is Sweet · Advent Calendar · Ruleta BorealColor</title>
+    <!-- Fuente redondeada para los números (si no hay internet usa una fuente del sistema) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+    <style>
+        /* Lluvia de confeti (encima de todo, no bloquea toques) */
+        #confettiCanvas {
+            background: transparent;
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 200;
+        }
+
+        .confetti-icon {
+            display: inline-block;
+            font-size: 1.4em;
+            vertical-align: -0.15em;
+        }
+
+        :root {
+            --pink-deep: #e0206a;
+            --pink: #ff4f9a;
+            --pink-soft: #ffc2dc;
+            --pink-bg: #ffd9ea;
+            --lilac: #d9adff;
+            --cream: #fff4c7;
+            --navy: #0d1b2e;
+            --gray-won: #c4c7cc;
+            --gray-text: #7b7f87;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: var(--navy);
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background:
+                radial-gradient(circle at 15% 10%, rgba(255,255,255,0.55) 0 2px, transparent 3px) 0 0 / 46px 46px,
+                linear-gradient(180deg, #ff8fc1 0%, #ffb3d6 40%, #ffd9ea 100%);
+            overflow-x: hidden;
+        }
+
+        /* ---------- Marcas ---------- */
+        .brands {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 18px 18px 0;
+        }
+
+        .brands .sheglam img {
+            display: block;
+            width: 200px;
+            max-width: 52vw;
+            filter: drop-shadow(0 4px 8px rgba(160, 0, 70, 0.2));
+        }
+
+        .brands .boreal {
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 6px 10px;
+            box-shadow: 0 6px 16px rgba(160, 0, 70, 0.18);
+        }
+
+        .brands .boreal img {
+            display: block;
+            width: 78px;
+        }
+
+        /* ---------- Título tipo promocional ---------- */
+        .hero {
+            text-align: center;
+            padding: 10px 16px 0;
+        }
+
+        .hero h1 {
+            font-family: "Brush Script MT", "Segoe Script", "Lucida Handwriting", cursive;
+            font-size: 3.4rem;
+            line-height: 1;
+            color: var(--pink-deep);
+            text-shadow:
+                0 -2px 0 #ffffff, 0 2px 0 #ffffff, -2px 0 0 #ffffff, 2px 0 0 #ffffff,
+                0 6px 0 #b0104f, 0 10px 18px rgba(120, 0, 50, 0.35);
+            transform: rotate(-4deg);
+        }
+
+        .hero .tagline {
+            margin-top: 10px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: #ffffff;
+            text-shadow: 0 2px 4px rgba(120, 0, 50, 0.4);
+        }
+
+        /* ---------- Ruleta ---------- */
+        .wheel-wrap {
+            position: relative;
+            width: 100%;
+            max-width: 340px;
+            aspect-ratio: 1 / 1;
+            margin: 22px 0 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -12px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 16px solid transparent;
+            border-right: 16px solid transparent;
+            border-top: 32px solid var(--navy);
+            filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+            z-index: 10;
+        }
+
+        #wheelCanvas {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow:
+                0 0 0 8px #ffffff,
+                0 0 0 12px var(--pink),
+                0 18px 36px rgba(160, 0, 70, 0.35);
+            transition: transform 4.5s cubic-bezier(0.15, 0.85, 0.15, 1);
+        }
+
+        .center-hub {
+            position: absolute;
+            width: 56px;
+            height: 56px;
+            background: #ffffff;
+            border: 6px solid var(--pink);
+            border-radius: 50%;
+            z-index: 5;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Mensaje cuando cae en un número gris */
+        .status.miss {
+            background: #ffffff;
+            color: var(--pink-deep);
+            text-shadow: none;
+            padding: 8px 14px;
+            border-radius: 14px;
+            max-width: 320px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(160, 0, 70, 0.2);
+            animation: shake 0.45s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+
+        /* Botón de sonido */
+        .sound-btn {
+            position: absolute;
+            top: -4px;
+            left: -10px;
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 3px solid var(--pink);
+            font-size: 1.25rem;
+            line-height: 1;
+            cursor: pointer;
+            z-index: 8;
+            box-shadow: 0 4px 10px rgba(160, 0, 70, 0.25);
+        }
+
+        .sound-btn.off {
+            border-color: var(--gray-won);
+            filter: grayscale(1);
+        }
+
+        /* Sello "Full Size" */
+        .badge {
+            position: absolute;
+            top: -6px;
+            right: -14px;
+            width: 98px;
+            height: 98px;
+            border-radius: 50%;
+            background: var(--cream);
+            border: 4px dashed #ff8fc1;
+            box-shadow: 0 6px 14px rgba(160, 0, 70, 0.25);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transform: rotate(12deg);
+            z-index: 8;
+            pointer-events: none;
+            font-weight: 800;
+            color: var(--pink-deep);
+            text-transform: uppercase;
+            line-height: 1;
+        }
+
+        .badge small { font-size: 0.6rem; letter-spacing: 1px; }
+        .badge strong { font-size: 1.05rem; margin-top: 2px; }
+
+        /* ---------- Estado y botón ---------- */
+        .status {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #ffffff;
+            text-shadow: 0 2px 4px rgba(120, 0, 50, 0.45);
+            margin-bottom: 12px;
+        }
+
+        .spin-btn {
+            width: 100%;
+            max-width: 300px;
+            padding: 16px 24px;
+            font-size: 1.1rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #ffffff;
+            background: linear-gradient(90deg, #e0206a, #ff4f9a);
+            border: 3px solid #ffffff;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #a50f4b, 0 10px 20px rgba(160, 0, 70, 0.35);
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .spin-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #a50f4b;
+        }
+
+        .spin-btn:disabled {
+            background: var(--gray-won);
+            border-color: #ffffff;
+            box-shadow: 0 6px 0 #9ea2aa;
+            color: #f4f5f7;
+            cursor: not-allowed;
+        }
+
+        /* ---------- Calendario de casillas ---------- */
+        .days {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 340px;
+            margin: 20px 0 16px;
+            padding: 0 6px;
+        }
+
+        .day {
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff;
+            border-radius: 12px;
+            font-weight: 800;
+            color: var(--pink-deep);
+            box-shadow: 0 3px 0 #ff8fc1;
+            transition: background 0.4s, color 0.4s, box-shadow 0.4s;
+        }
+
+        .day.won {
+            background: var(--gray-won);
+            color: var(--gray-text);
+            box-shadow: 0 3px 0 #a7abb3;
+        }
+
+        /* ---------- Reinicio ---------- */
+        .reset-link {
+            margin: 14px 0 0;
+            background: none;
+            border: none;
+            color: var(--pink-deep);
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-decoration: underline;
+            cursor: pointer;
+            opacity: 0.9;
+        }
+
+        .reset-card input {
+            width: 100%;
+            padding: 12px 14px;
+            font-size: 1rem;
+            border: 2px solid var(--pink-soft);
+            border-radius: 12px;
+            margin: 6px 0 10px;
+            text-align: center;
+        }
+
+        .reset-card .error {
+            min-height: 1.2em;
+            color: var(--pink-deep);
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-row button {
+            flex: 1;
+            padding: 12px 10px;
+            border-radius: 25px;
+            border: none;
+            font-weight: 800;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+
+        .btn-cancel { background: #e5e7eb; color: var(--navy); }
+        .btn-confirm { background: var(--pink-deep); color: #ffffff; }
+
+        /* ---------- Pie tipo cinta ---------- */
+        .ribbon {
+            margin-top: auto;
+            width: 100%;
+            background:
+                radial-gradient(circle, rgba(255,255,255,0.35) 1.5px, transparent 2px) 0 0 / 22px 22px,
+                var(--pink-deep);
+            color: #ffffff;
+            text-align: center;
+            padding: 16px 12px;
+            font-size: 1.25rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        /* ---------- Modal ---------- */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(120, 0, 50, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 100;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: #ffffff;
+            padding: 24px 22px 26px;
+            border-radius: 24px;
+            text-align: center;
+            width: 100%;
+            max-width: 320px;
+            border: 6px solid var(--pink-soft);
+            transform: translateY(20px);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.active .modal-card {
+            transform: translateY(0);
+        }
+
+        .modal-card h2 {
+            font-size: 1.05rem;
+            color: var(--pink-deep);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Número que cae */
+        .drop-slot {
+            height: 130px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .drop-number {
+            width: 96px;
+            height: 96px;
+            margin-top: 6px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ff4f9a, #e0206a);
+            color: #ffffff;
+            font-size: 2.6rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 6px 0 #a50f4b;
+            opacity: 0;
+        }
+
+        .modal-overlay.active .drop-number {
+            animation: drop 0.9s cubic-bezier(0.3, 1.35, 0.55, 1) 0.15s both;
+        }
+
+        @keyframes drop {
+            0%   { transform: translateY(-160px) rotate(-25deg); opacity: 0; }
+            25%  { opacity: 1; }
+            100% { transform: translateY(0) rotate(0deg); opacity: 1; }
+        }
+
+        .winner-text {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--navy);
+            margin: 10px 0 20px;
+            word-wrap: break-word;
+        }
+
+        .close-btn {
+            background: var(--pink-deep);
+            color: #ffffff;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1rem;
+            font-weight: 800;
+            border-radius: 25px;
+            cursor: pointer;
+            width: 100%;
+            box-shadow: 0 4px 0 #a50f4b;
+        }
+    </style>
+</head>
+<body>
+
+    <header class="brands">
+        <div class="sheglam">
+            <img src="recursos/sheglam-logo.png" alt="SHEGLAM">
+        </div>
+        <div class="boreal">
+            <img src="recursos/borealcolor-logo.png" alt="BorealColor by K&amp;K">
+        </div>
+    </header>
+
+    <section class="hero">
+        <h1>Life is Sweet</h1>
+        <p class="tagline">Gira y gana tu sorpresa</p>
+    </section>
+
+    <div class="wheel-wrap">
+        <button id="soundBtn" class="sound-btn" aria-label="Sonido activado">🔊</button>
+        <div class="badge"><small>All</small><strong>Full Size</strong></div>
+        <div class="pointer"></div>
+        <canvas id="wheelCanvas" width="600" height="600"></canvas>
+        <div class="center-hub"></div>
+    </div>
+
+    <p class="status" id="status"></p>
+
+    <button id="spinBtn" class="spin-btn">🎉 Girar Ruleta</button>
+
+    <canvas id="confettiCanvas"></canvas>
+
+    <div class="days" id="days"></div>
+
+    <button id="resetBtn" class="reset-link">Reiniciar calendario</button>
+
+    <footer class="ribbon">Advent Calendar Gift Box</footer>
+
+    <!-- Modal para reiniciar (pide clave) -->
+    <div id="resetModal" class="modal-overlay">
+        <div class="modal-card reset-card">
+            <h2>Reiniciar calendario</h2>
+            <p>Escribe la clave para reiniciar todos los premios.</p>
+            <input id="resetKey" type="password" autocomplete="off" autocapitalize="none" placeholder="Clave">
+            <div id="resetError" class="error"></div>
+            <div class="btn-row">
+                <button id="resetCancel" class="btn-cancel">Cancelar</button>
+                <button id="resetConfirm" class="btn-confirm">Reiniciar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de resultado -->
+    <div id="resultModal" class="modal-overlay">
+        <div class="modal-card">
+            <h2><span class="confetti-icon">🎉</span> ¡Te tocó! <span class="confetti-icon">🎊</span></h2>
+            <div class="drop-slot">
+                <div id="winnerNumber" class="drop-number">1</div>
+            </div>
+            <div id="winnerDisplay" class="winner-text">Premio</div>
+            <button id="closeModalBtn" class="close-btn">Continuar</button>
+        </div>
+    </div>
+
+    <script>
+        // 1. CONFIGURACIÓN DE LAS 12 CASILLAS
+        // Puedes cambiar los textos y colores aquí fácilmente
+        // Colores tomados de Colores-Premios.jpg (insignia de cada número)
+        // text: color del número dibujado en la ruleta
+        const segments = [
+            { label: "Premio 1",  color: "#b82343", text: "#ffffff" },
+            { label: "Premio 2",  color: "#853f35", text: "#ffffff" },
+            { label: "Premio 3",  color: "#6e4f8b", text: "#ffffff" },
+            { label: "Premio 4",  color: "#e8629f", text: "#ffffff" },
+            { label: "Premio 5",  color: "#ee844a", text: "#ffffff" },
+            { label: "Premio 6",  color: "#f4c1d2", text: "#b82343" },
+            { label: "Premio 7",  color: "#c6dce9", text: "#b82343" },
+            { label: "Premio 8",  color: "#5abeb4", text: "#ffffff" },
+            { label: "Premio 9",  color: "#f4b822", text: "#364097" },
+            { label: "Premio 10", color: "#364097", text: "#f4b822" },
+            { label: "Premio 11", color: "#a9d170", text: "#196d3b" },
+            { label: "Premio 12", color: "#196d3b", text: "#f4b822" }
+        ];
+
+        const canvas = document.getElementById("wheelCanvas");
+        const ctx = canvas.getContext("2d");
+        const spinBtn = document.getElementById("spinBtn");
+        const resultModal = document.getElementById("resultModal");
+        const winnerDisplay = document.getElementById("winnerDisplay");
+        const winnerNumber = document.getElementById("winnerNumber");
+        const closeModalBtn = document.getElementById("closeModalBtn");
+        const statusEl = document.getElementById("status");
+        const daysEl = document.getElementById("days");
+
+        const totalSegments = segments.length; // 12
+        const arcSize = (2 * Math.PI) / totalSegments;
+        const degreesPerSegment = 360 / totalSegments; // 30
+        let currentRotation = 0;
+        let isSpinning = false;
+
+        // Persistencia: las casillas ganadas se guardan en localStorage
+        const STORAGE_KEY = "ruleta-borealcolor-ganadas";
+        const RESET_PASSWORD = "Boreal"; // Distingue mayúsculas
+
+        function loadWon() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+                if (Array.isArray(saved) && saved.length === totalSegments) {
+                    return saved.map(v => v === true);
+                }
+            } catch (e) { /* dato dañado o no disponible: empezar de cero */ }
+            return new Array(totalSegments).fill(false);
+        }
+
+        function saveWon() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(won));
+            } catch (e) { /* almacenamiento no disponible */ }
+        }
+
+        // Casillas ya ganadas (true = gris, no participa)
+        const won = loadWon();
+
+        // Si el último giro cayó en gris: índice de ese número (o -1 si no se conoce).
+        // null = turno normal. Se guarda para que recargar no salte el "Intente de nuevo".
+        const MISS_KEY = "ruleta-borealcolor-reintento";
+        let missedNumber = null;
+        try {
+            const m = localStorage.getItem(MISS_KEY);
+            if (m !== null && m !== "") {
+                const n = parseInt(m, 10);
+                missedNumber = Number.isInteger(n) && n >= 0 && n < totalSegments ? n : -1;
+            }
+        } catch (e) {}
+
+        function saveMissed() {
+            try {
+                if (missedNumber === null) localStorage.removeItem(MISS_KEY);
+                else localStorage.setItem(MISS_KEY, String(missedNumber));
+            } catch (e) {}
+        }
+
+        const resetBtn = document.getElementById("resetBtn");
+        const resetModal = document.getElementById("resetModal");
+        const resetKey = document.getElementById("resetKey");
+        const resetError = document.getElementById("resetError");
+        const resetCancel = document.getElementById("resetCancel");
+        const resetConfirm = document.getElementById("resetConfirm");
+
+        // Oscurece un color hex (#rrggbb) en la proporción indicada (0 a 1)
+        function darken(hex, amount) {
+            const n = parseInt(hex.slice(1), 16);
+            const f = c => Math.round(c * (1 - amount)).toString(16).padStart(2, "0");
+            return "#" + f((n >> 16) & 255) + f((n >> 8) & 255) + f(n & 255);
+        }
+
+        // 2. DIBUJAR LA RULETA EN EL CANVAS
+        function drawWheel() {
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = centerX;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            segments.forEach((segment, i) => {
+                // Empezamos desde arriba (-90 grados / -PI/2) para alinear con el puntero
+                const startAngle = i * arcSize - Math.PI / 2;
+                const endAngle = startAngle + arcSize;
+                const isWon = won[i];
+
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.arc(centerX, centerY, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = isWon ? "#c4c7cc" : segment.color;
+                ctx.fill();
+
+                ctx.lineWidth = 4;
+                ctx.strokeStyle = "#ffffff";
+                ctx.stroke();
+
+                // Número con la base hacia el centro (parado, leyéndose hacia afuera)
+                ctx.save();
+                ctx.translate(centerX, centerY);
+                ctx.rotate(startAngle + arcSize / 2);
+                ctx.translate(radius * 0.74, 0);
+                ctx.rotate(Math.PI / 2);
+                ctx.textAlign = "center";
+                ctx.textBaseline = "middle";
+                ctx.font = "700 58px Fredoka, 'Trebuchet MS', 'Segoe UI', sans-serif";
+                ctx.lineJoin = "round";
+                // Sombra suave + contorno blanco para que resalte
+                if (!isWon) {
+                    ctx.shadowColor = "rgba(0, 0, 0, 0.25)";
+                    ctx.shadowBlur = 6;
+                    ctx.shadowOffsetY = 3;
+                }
+                // Contorno: si el número es blanco, usar un tono oscuro de su casilla;
+                // si el número es de color, contorno blanco.
+                const whiteNumber = segment.text.toLowerCase() === "#ffffff";
+                ctx.lineWidth = whiteNumber ? 7 : 8;
+                ctx.strokeStyle = isWon ? "#eceef1" : (whiteNumber ? darken(segment.color, 0.45) : "#ffffff");
+                ctx.strokeText(String(i + 1), 0, 2);
+                ctx.shadowColor = "transparent";
+                ctx.fillStyle = isWon ? "#8a8f98" : segment.text;
+                ctx.fillText(String(i + 1), 0, 2);
+                ctx.restore();
+            });
+        }
+
+        // Calendario de casillas (1-12) con las ganadas en gris
+        function renderDays() {
+            daysEl.innerHTML = segments
+                .map((seg, i) => won[i]
+                    ? `<div class="day won">${i + 1}</div>`
+                    : `<div class="day" style="background:${seg.color};color:${seg.text}">${i + 1}</div>`)
+                .join("");
+        }
+
+        function remainingCount() {
+            return won.filter(w => !w).length;
+        }
+
+        function updateControls() {
+            const left = remainingCount();
+            const retry = missedNumber !== null && left > 0;
+
+            statusEl.classList.toggle("miss", retry);
+            if (left === 0) {
+                statusEl.textContent = "¡Todos los premios ya fueron ganados!";
+            } else if (retry) {
+                statusEl.textContent = missedNumber >= 0
+                    ? `¡Uy! Cayó en el ${missedNumber + 1}, que ya salió.`
+                    : "¡Uy! Cayó en un número que ya salió.";
+            } else {
+                statusEl.textContent = `Premios disponibles: ${left} / ${totalSegments}`;
+            }
+
+            spinBtn.textContent = left === 0 ? "Premios agotados"
+                : retry ? "🔄 Intente de nuevo"
+                : "🎉 Girar Ruleta";
+            spinBtn.disabled = isSpinning || left === 0;
+        }
+
+        // 3. LÓGICA DE GIRO
+        // 1er giro del turno: al azar entre las 12 casillas (puede caer en gris).
+        // Si cae en gris, el 2º giro ("Intente de nuevo") solo elige entre las de color.
+        function spinWheel() {
+            if (isSpinning) return;
+
+            const available = [];
+            won.forEach((w, i) => { if (!w) available.push(i); });
+            if (available.length === 0) return;
+
+            isSpinning = true;
+            updateControls();
+            if (soundOn) getAudio(); // desbloquea el audio con el toque (necesario en iPhone)
+
+            const isRetry = missedNumber !== null;
+            const pool = isRetry ? available : segments.map((_, i) => i);
+            const target = pool[Math.floor(Math.random() * pool.length)];
+
+            // Ángulo final (en grados) para que el centro de la casilla quede en el puntero (-90°)
+            // con una pequeña variación para que no siempre caiga en la línea exacta.
+            const jitter = Math.random() * 20 - 10; // -10 a +10 grados
+            const targetMod = (((-15 - target * degreesPerSegment + jitter) % 360) + 360) % 360;
+            const currentMod = ((currentRotation % 360) + 360) % 360;
+            const delta = (targetMod - currentMod + 360) % 360;
+
+            // Mínimo 5 vueltas completas + el recorrido hasta la casilla elegida
+            currentRotation += 5 * 360 + delta;
+            canvas.style.transform = `rotate(${currentRotation}deg)`;
+            startTickTracking(currentMod);
+
+            // Esperar a que termine la animación CSS (4.5 segundos)
+            setTimeout(() => {
+                stopTickTracking();
+                isSpinning = false;
+
+                if (won[target]) {
+                    // Cayó en un número gris: no hay premio, toca reintentar
+                    missedNumber = target;
+                    saveMissed();
+                    playMiss();
+                    updateControls();
+                    return;
+                }
+
+                missedNumber = null;
+                saveMissed();
+                won[target] = true;
+                saveWon();
+                drawWheel();
+                renderDays();
+                showResult(target);
+                updateControls();
+            }, 4500);
+        }
+
+        function showResult(index) {
+            winnerNumber.textContent = index + 1;
+            winnerDisplay.textContent = segments[index].label;
+            resultModal.classList.remove("active");
+            // Forzar reinicio de la animación de caída
+            void winnerNumber.offsetWidth;
+            resultModal.classList.add("active");
+            launchConfetti();
+            playWin();
+        }
+
+        // 5. SONIDOS (generados con Web Audio, sin archivos)
+        const SOUND_KEY = "ruleta-borealcolor-sonido";
+        const soundBtn = document.getElementById("soundBtn");
+        let soundOn = true;
+        try { soundOn = localStorage.getItem(SOUND_KEY) !== "off"; } catch (e) {}
+        let audioCtx = null;
+        let noiseBuffer = null;
+
+        // El audio solo puede iniciarse después de un toque del usuario
+        function getAudio() {
+            if (!audioCtx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return null;
+                audioCtx = new AC();
+                // Ruido corto para el "clac" de la lengüeta
+                const len = Math.floor(audioCtx.sampleRate * 0.04);
+                noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+                const data = noiseBuffer.getChannelData(0);
+                for (let k = 0; k < len; k++) data[k] = Math.random() * 2 - 1;
+            }
+            if (audioCtx.state === "suspended") audioCtx.resume();
+            return audioCtx;
+        }
+
+        // Tic de la lengüeta golpeando una división
+        function playTick() {
+            if (!soundOn) return;
+            const ac = getAudio();
+            if (!ac) return;
+            const t = ac.currentTime;
+
+            const src = ac.createBufferSource();
+            src.buffer = noiseBuffer;
+            const bp = ac.createBiquadFilter();
+            bp.type = "bandpass";
+            bp.frequency.value = 2600;
+            bp.Q.value = 1.2;
+            const g = ac.createGain();
+            g.gain.setValueAtTime(0.45, t);
+            g.gain.exponentialRampToValueAtTime(0.001, t + 0.035);
+            src.connect(bp).connect(g).connect(ac.destination);
+            src.start(t);
+            src.stop(t + 0.04);
+
+            const o = ac.createOscillator();
+            o.type = "triangle";
+            o.frequency.setValueAtTime(1500, t);
+            o.frequency.exponentialRampToValueAtTime(650, t + 0.03);
+            const g2 = ac.createGain();
+            g2.gain.setValueAtTime(0.18, t);
+            g2.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+            o.connect(g2).connect(ac.destination);
+            o.start(t);
+            o.stop(t + 0.05);
+        }
+
+        // Nota tipo campanita
+        function bell(ac, freq, start, dur, vol) {
+            [["sine", 1, vol], ["triangle", 2, vol * 0.25]].forEach(([type, mult, v]) => {
+                const o = ac.createOscillator();
+                o.type = type;
+                o.frequency.value = freq * mult;
+                const g = ac.createGain();
+                g.gain.setValueAtTime(0.0001, start);
+                g.gain.exponentialRampToValueAtTime(v, start + 0.015);
+                g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+                o.connect(g).connect(ac.destination);
+                o.start(start);
+                o.stop(start + dur + 0.05);
+            });
+        }
+
+        // Fanfarria de premio
+        function playWin() {
+            if (!soundOn) return;
+            const ac = getAudio();
+            if (!ac) return;
+            const t = ac.currentTime + 0.05;
+            // Arpegio ascendente Do-Mi-Sol-Do
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, k) => bell(ac, f, t + k * 0.11, 0.45, 0.22));
+            // Acorde final
+            [523.25, 659.25, 783.99, 1046.5].forEach(f => bell(ac, f, t + 0.5, 1.4, 0.13));
+            // Destellos
+            [1568, 2093, 2637].forEach((f, k) => bell(ac, f, t + 0.62 + k * 0.08, 0.35, 0.06));
+        }
+
+        // Tono de "casi" cuando cae en un número gris (descendente, suave)
+        function playMiss() {
+            if (!soundOn) return;
+            const ac = getAudio();
+            if (!ac) return;
+            const t = ac.currentTime + 0.05;
+            [392.0, 329.63, 261.63].forEach((f, k) => bell(ac, f, t + k * 0.16, 0.5, 0.16));
+        }
+
+        // Seguimiento del giro: suena un tic cada vez que una división pasa por el puntero
+        let tickFrame = null;
+
+        function readRotation() {
+            const m = getComputedStyle(canvas).transform;
+            if (!m || m === "none") return 0;
+            const v = m.match(/matrix\(([^)]+)\)/);
+            if (!v) return 0;
+            const [a, b] = v[1].split(",").map(parseFloat);
+            return ((Math.atan2(b, a) * 180 / Math.PI) + 360) % 360;
+        }
+
+        function startTickTracking(startAngle) {
+            stopTickTracking();
+            let last = startAngle;
+            let travelled = startAngle;
+            let lastSlot = Math.floor(travelled / degreesPerSegment);
+
+            const step = () => {
+                const angle = readRotation();
+                travelled += (angle - last + 360) % 360; // siempre gira en sentido horario
+                last = angle;
+                const slot = Math.floor(travelled / degreesPerSegment);
+                if (slot !== lastSlot) {
+                    lastSlot = slot;
+                    playTick();
+                }
+                tickFrame = requestAnimationFrame(step);
+            };
+            tickFrame = requestAnimationFrame(step);
+        }
+
+        function stopTickTracking() {
+            if (tickFrame) cancelAnimationFrame(tickFrame);
+            tickFrame = null;
+        }
+
+        function updateSoundBtn() {
+            soundBtn.textContent = soundOn ? "🔊" : "🔇";
+            soundBtn.classList.toggle("off", !soundOn);
+            soundBtn.setAttribute("aria-label", soundOn ? "Sonido activado" : "Sonido desactivado");
+        }
+
+        soundBtn.addEventListener("click", () => {
+            soundOn = !soundOn;
+            try { localStorage.setItem(SOUND_KEY, soundOn ? "on" : "off"); } catch (e) {}
+            updateSoundBtn();
+            if (soundOn) playTick();
+        });
+
+        updateSoundBtn();
+
+        // 4. CONFETI
+        const confettiCanvas = document.getElementById("confettiCanvas");
+        const cctx = confettiCanvas.getContext("2d");
+        const confettiColors = segments.map(s => s.color).concat(["#ffffff", "#ff4f9a", "#f4b822"]);
+        const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let confettiPieces = [];
+        let confettiFrame = null;
+
+        function sizeConfettiCanvas() {
+            const dpr = window.devicePixelRatio || 1;
+            confettiCanvas.width = window.innerWidth * dpr;
+            confettiCanvas.height = window.innerHeight * dpr;
+            cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function launchConfetti() {
+            if (reduceMotion) return;
+            sizeConfettiCanvas();
+            const w = window.innerWidth;
+            const count = Math.min(220, Math.round(w * 0.45) + 80);
+            for (let n = 0; n < count; n++) {
+                confettiPieces.push({
+                    x: Math.random() * w,
+                    y: -20 - Math.random() * window.innerHeight * 0.6,
+                    vx: Math.random() * 2 - 1,
+                    vy: 2 + Math.random() * 3,
+                    size: 6 + Math.random() * 7,
+                    rot: Math.random() * Math.PI * 2,
+                    vrot: (Math.random() - 0.5) * 0.3,
+                    sway: Math.random() * Math.PI * 2,
+                    shape: Math.random() < 0.7 ? "rect" : "circle",
+                    color: confettiColors[Math.floor(Math.random() * confettiColors.length)]
+                });
+            }
+            if (!confettiFrame) confettiFrame = requestAnimationFrame(tickConfetti);
+        }
+
+        function tickConfetti() {
+            const h = window.innerHeight;
+            cctx.clearRect(0, 0, window.innerWidth, h);
+
+            confettiPieces.forEach(p => {
+                p.sway += 0.05;
+                p.x += p.vx + Math.sin(p.sway) * 0.8;
+                p.y += p.vy;
+                p.vy = Math.min(p.vy + 0.03, 6);
+                p.rot += p.vrot;
+
+                cctx.save();
+                cctx.translate(p.x, p.y);
+                cctx.rotate(p.rot);
+                cctx.fillStyle = p.color;
+                if (p.shape === "rect") {
+                    // Efecto de "giro" del papelito
+                    cctx.scale(1, Math.abs(Math.cos(p.sway * 1.5)) * 0.8 + 0.2);
+                    cctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size * 0.66);
+                } else {
+                    cctx.beginPath();
+                    cctx.arc(0, 0, p.size / 2.6, 0, Math.PI * 2);
+                    cctx.fill();
+                }
+                cctx.restore();
+            });
+
+            confettiPieces = confettiPieces.filter(p => p.y < h + 30);
+
+            if (confettiPieces.length > 0) {
+                confettiFrame = requestAnimationFrame(tickConfetti);
+            } else {
+                cctx.clearRect(0, 0, window.innerWidth, h);
+                confettiFrame = null;
+            }
+        }
+
+        // Eventos
+        spinBtn.addEventListener("click", spinWheel);
+
+        closeModalBtn.addEventListener("click", () => {
+            resultModal.classList.remove("active");
+        });
+
+        // Reinicio protegido con clave
+        function openResetModal() {
+            resetKey.value = "";
+            resetError.textContent = "";
+            resetModal.classList.add("active");
+            resetKey.focus();
+        }
+
+        function closeResetModal() {
+            resetModal.classList.remove("active");
+            resetKey.blur();
+        }
+
+        function confirmReset() {
+            if (resetKey.value !== RESET_PASSWORD) {
+                resetError.textContent = "Clave incorrecta";
+                resetKey.select();
+                return;
+            }
+            won.fill(false);
+            saveWon();
+            missedNumber = null;
+            saveMissed();
+            drawWheel();
+            renderDays();
+            updateControls();
+            closeResetModal();
+        }
+
+        resetBtn.addEventListener("click", openResetModal);
+        resetCancel.addEventListener("click", closeResetModal);
+        resetConfirm.addEventListener("click", confirmReset);
+        resetKey.addEventListener("keydown", e => {
+            if (e.key === "Enter") confirmReset();
+        });
+
+        // Inicializar
+        drawWheel();
+        renderDays();
+        updateControls();
+
+        // Redibujar cuando cargue la fuente Fredoka (el canvas no se actualiza solo)
+        if (document.fonts && document.fonts.load) {
+            document.fonts.load("700 58px Fredoka").then(drawWheel).catch(() => {});
+        }
+    </script>
+</body>
+</html>
