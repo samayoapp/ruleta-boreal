@@ -46,18 +46,30 @@
             -webkit-tap-highlight-color: transparent;
         }
 
+        /* Una sola pantalla: sin scroll, todo se adapta al alto disponible */
+        html {
+            height: 100%;
+            overflow: hidden;
+            overscroll-behavior: none;
+        }
+
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             color: var(--navy);
-            min-height: 100dvh;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            overscroll-behavior: none;
             display: flex;
             flex-direction: column;
             align-items: center;
             background:
                 radial-gradient(circle at 15% 10%, rgba(255,255,255,0.55) 0 2px, transparent 3px) 0 0 / 46px 46px,
                 linear-gradient(180deg, #ff8fc1 0%, #ffb3d6 40%, #ffd9ea 100%);
-            overflow-x: hidden;
         }
+
+        /* Todo conserva su tamaño; solo la ruleta crece o se encoge */
+        body > * { flex-shrink: 0; }
 
         /* ---------- Marcas ---------- */
         .brands {
@@ -67,37 +79,36 @@
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            padding: 18px 18px 0;
+            padding: clamp(8px, 1.8dvh, 18px) 18px 0;
         }
 
         .brands .sheglam img {
             display: block;
-            width: 200px;
-            max-width: 52vw;
+            width: min(200px, 52vw, 30dvh);
             filter: drop-shadow(0 4px 8px rgba(160, 0, 70, 0.2));
         }
 
         .brands .boreal {
             background: #ffffff;
             border-radius: 18px;
-            padding: 6px 10px;
+            padding: clamp(3px, 0.6dvh, 6px) 10px;
             box-shadow: 0 6px 16px rgba(160, 0, 70, 0.18);
         }
 
         .brands .boreal img {
             display: block;
-            width: 78px;
+            width: min(78px, 10dvh);
         }
 
         /* ---------- Título tipo promocional ---------- */
         .hero {
             text-align: center;
-            padding: 10px 16px 0;
+            padding: clamp(2px, 1dvh, 10px) 16px 0;
         }
 
         .hero h1 {
             font-family: "Brush Script MT", "Segoe Script", "Lucida Handwriting", cursive;
-            font-size: 3.4rem;
+            font-size: clamp(1.8rem, 6.2dvh, 3.4rem);
             line-height: 1;
             color: var(--pink-deep);
             text-shadow:
@@ -107,8 +118,8 @@
         }
 
         .hero .tagline {
-            margin-top: 10px;
-            font-size: 0.95rem;
+            margin-top: clamp(4px, 1dvh, 10px);
+            font-size: clamp(0.72rem, 1.8dvh, 0.95rem);
             font-weight: 700;
             letter-spacing: 1.5px;
             text-transform: uppercase;
@@ -117,27 +128,46 @@
         }
 
         /* ---------- Ruleta ---------- */
-        .wheel-wrap {
-            position: relative;
+        /* El área de la ruleta ocupa todo el alto sobrante; la ruleta usa
+           el lado más corto (ancho o alto) para no salirse nunca. */
+        .wheel-area {
+            flex: 1 1 0;
+            min-height: 0;
             width: 100%;
-            max-width: 340px;
-            aspect-ratio: 1 / 1;
-            margin: 22px 0 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: clamp(14px, 2.4dvh, 26px) 0 clamp(8px, 1.6dvh, 16px);
+            container-type: size;
+        }
+
+        .wheel-wrap {
+            /* Respaldo para navegadores sin container queries */
+            --wheel: min(84vw, 42dvh, 440px);
+            position: relative;
+            width: var(--wheel);
+            height: var(--wheel);
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
+        @supports (width: 1cqh) {
+            .wheel-wrap {
+                --wheel: min(100cqw - 56px, 100cqh - 28px, 440px);
+            }
+        }
+
         .pointer {
             position: absolute;
-            top: -12px;
+            top: calc(var(--wheel) * -0.035);
             left: 50%;
             transform: translateX(-50%);
             width: 0;
             height: 0;
-            border-left: 16px solid transparent;
-            border-right: 16px solid transparent;
-            border-top: 32px solid var(--navy);
+            border-left: calc(var(--wheel) * 0.047) solid transparent;
+            border-right: calc(var(--wheel) * 0.047) solid transparent;
+            border-top: calc(var(--wheel) * 0.094) solid var(--navy);
             filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
             z-index: 10;
         }
@@ -148,18 +178,18 @@
             border-radius: 50%;
             background: #ffffff;
             box-shadow:
-                0 0 0 8px #ffffff,
-                0 0 0 12px var(--pink),
-                0 18px 36px rgba(160, 0, 70, 0.35);
+                0 0 0 calc(var(--wheel) * 0.024) #ffffff,
+                0 0 0 calc(var(--wheel) * 0.035) var(--pink),
+                0 calc(var(--wheel) * 0.05) calc(var(--wheel) * 0.1) rgba(160, 0, 70, 0.35);
             transition: transform 4.5s cubic-bezier(0.15, 0.85, 0.15, 1);
         }
 
         .center-hub {
             position: absolute;
-            width: 56px;
-            height: 56px;
+            width: calc(var(--wheel) * 0.165);
+            height: calc(var(--wheel) * 0.165);
             background: #ffffff;
-            border: 6px solid var(--pink);
+            border: calc(var(--wheel) * 0.018) solid var(--pink);
             border-radius: 50%;
             z-index: 5;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
@@ -189,14 +219,14 @@
         /* Botón de sonido */
         .sound-btn {
             position: absolute;
-            top: -4px;
-            left: -10px;
-            width: 46px;
-            height: 46px;
+            top: calc(var(--wheel) * -0.012);
+            left: calc(var(--wheel) * -0.03);
+            width: max(34px, calc(var(--wheel) * 0.135));
+            height: max(34px, calc(var(--wheel) * 0.135));
             border-radius: 50%;
             background: #ffffff;
             border: 3px solid var(--pink);
-            font-size: 1.25rem;
+            font-size: max(0.95rem, calc(var(--wheel) * 0.058));
             line-height: 1;
             cursor: pointer;
             z-index: 8;
@@ -211,13 +241,13 @@
         /* Sello "Full Size" */
         .badge {
             position: absolute;
-            top: -6px;
-            right: -14px;
-            width: 98px;
-            height: 98px;
+            top: calc(var(--wheel) * -0.018);
+            right: calc(var(--wheel) * -0.04);
+            width: calc(var(--wheel) * 0.29);
+            height: calc(var(--wheel) * 0.29);
             border-radius: 50%;
             background: var(--cream);
-            border: 4px dashed #ff8fc1;
+            border: max(2px, calc(var(--wheel) * 0.012)) dashed #ff8fc1;
             box-shadow: 0 6px 14px rgba(160, 0, 70, 0.25);
             display: flex;
             flex-direction: column;
@@ -232,23 +262,23 @@
             line-height: 1;
         }
 
-        .badge small { font-size: 0.6rem; letter-spacing: 1px; }
-        .badge strong { font-size: 1.05rem; margin-top: 2px; }
+        .badge small { font-size: calc(var(--wheel) * 0.028); letter-spacing: 1px; }
+        .badge strong { font-size: calc(var(--wheel) * 0.05); margin-top: 2px; }
 
         /* ---------- Estado y botón ---------- */
         .status {
-            font-size: 0.9rem;
+            font-size: clamp(0.78rem, 1.8dvh, 0.9rem);
             font-weight: 700;
             color: #ffffff;
             text-shadow: 0 2px 4px rgba(120, 0, 50, 0.45);
-            margin-bottom: 12px;
+            margin-bottom: clamp(6px, 1.2dvh, 12px);
         }
 
         .spin-btn {
             width: 100%;
             max-width: 300px;
-            padding: 16px 24px;
-            font-size: 1.1rem;
+            padding: clamp(9px, 1.9dvh, 16px) 24px;
+            font-size: clamp(0.95rem, 2.2dvh, 1.1rem);
             font-weight: 800;
             text-transform: uppercase;
             letter-spacing: 1px;
@@ -278,15 +308,16 @@
         .days {
             display: grid;
             grid-template-columns: repeat(6, 1fr);
-            gap: 8px;
+            gap: clamp(5px, 1dvh, 8px);
             width: 100%;
             max-width: 340px;
-            margin: 20px 0 16px;
+            margin: clamp(10px, 2dvh, 20px) 0 0;
             padding: 0 6px;
         }
 
         .day {
-            aspect-ratio: 1 / 1;
+            height: clamp(24px, 4.8dvh, 50px);
+            font-size: clamp(0.8rem, 2dvh, 1rem);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -306,7 +337,7 @@
 
         /* ---------- Reinicio ---------- */
         .reset-link {
-            margin: 14px 0 0;
+            margin: clamp(4px, 1.2dvh, 14px) 0 clamp(6px, 1.2dvh, 12px);
             background: none;
             border: none;
             color: var(--pink-deep);
@@ -362,10 +393,34 @@
                 var(--pink-deep);
             color: #ffffff;
             text-align: center;
-            padding: 16px 12px;
-            font-size: 1.25rem;
+            padding: clamp(8px, 1.6dvh, 16px) 12px;
+            font-size: clamp(0.95rem, 2.4dvh, 1.25rem);
             font-weight: 800;
             letter-spacing: 0.5px;
+        }
+
+        /* ---------- Aviso: usar el teléfono en vertical ---------- */
+        .rotate-hint {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 300;
+            background: linear-gradient(180deg, #ff8fc1, #ffd9ea);
+            color: var(--pink-deep);
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            text-align: center;
+            font-weight: 800;
+            font-size: 1.2rem;
+            padding: 20px;
+        }
+
+        .rotate-hint span { font-size: 3rem; }
+
+        @media (orientation: landscape) and (max-height: 520px) {
+            .rotate-hint { display: flex; }
         }
 
         /* ---------- Modal ---------- */
@@ -484,12 +539,14 @@
         <p class="tagline">Gira y gana tu sorpresa</p>
     </section>
 
-    <div class="wheel-wrap">
-        <button id="soundBtn" class="sound-btn" aria-label="Sonido activado">🔊</button>
-        <div class="badge"><small>All</small><strong>Full Size</strong></div>
-        <div class="pointer"></div>
-        <canvas id="wheelCanvas" width="600" height="600"></canvas>
-        <div class="center-hub"></div>
+    <div class="wheel-area">
+        <div class="wheel-wrap">
+            <button id="soundBtn" class="sound-btn" aria-label="Sonido activado">🔊</button>
+            <div class="badge"><small>All</small><strong>Full Size</strong></div>
+            <div class="pointer"></div>
+            <canvas id="wheelCanvas" width="600" height="600"></canvas>
+            <div class="center-hub"></div>
+        </div>
     </div>
 
     <p class="status" id="status"></p>
@@ -503,6 +560,11 @@
     <button id="resetBtn" class="reset-link">Reiniciar calendario</button>
 
     <footer class="ribbon">Advent Calendar Gift Box</footer>
+
+    <div class="rotate-hint" aria-hidden="true">
+        <span>📱</span>
+        Gira tu teléfono a vertical para jugar
+    </div>
 
     <!-- Modal para reiniciar (pide clave) -->
     <div id="resetModal" class="modal-overlay">
